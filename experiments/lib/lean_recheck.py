@@ -24,7 +24,7 @@ def ensure_checkbench():
 
 
 def native_check_time(constrs_path: str, nv: int, cert_path: str, timeout: float = 1800) -> tuple:
-    """Native `checkProofBool` runtime via the compiled `checkbench` exe (cert pre-loaded from disk).
+    """Native `checkProofBoolFast` runtime via the compiled `checkbench` exe (cert pre-loaded from disk).
     The pure checker-algorithm cost. Returns (check_ns|None, ok)."""
     ensure_checkbench()
     proc = subprocess.Popen([str(CHECKBENCH), str(constrs_path), str(nv), str(cert_path)],
@@ -80,8 +80,8 @@ def _empty_build_baseline(fam_module: str, cache: dict) -> float | None:
 def pipeline_build_time(fam_module: str, expr: str, nv: int, cert_abspath: str,
                         baseline_cache: dict, timeout: float = 1800) -> tuple:
     """The real in-Lean pipeline cost: emit ONE `csp_unsat_file` reflection theorem and time its
-    `lake build` (cert read + addAndCompile + ofReduceBool native eval + kernel accept — native
-    when PBLean is precompiled). Returns (net_s|None, gross_s|None, status)."""
+    `lake build` (cert read + addAndCompile + nativeEqTrue native eval + kernel accept — native
+    when pb-catcher is precompiled). Returns (net_s|None, gross_s|None, status)."""
     module = f"CSP.L2S.Backends.PB.Bench.{_TMP}"
     base = _empty_build_baseline(fam_module, baseline_cache)
     BENCH_CERTS.mkdir(parents=True, exist_ok=True)
@@ -105,9 +105,9 @@ def pipeline_build_time(fam_module: str, expr: str, nv: int, cert_abspath: str,
 
 
 def recheck_expr(csp: str, num_vars: int, cert_abspath: str) -> str:
-    return (f"VeriPB.Reflect.formulaUnsat (((cspSig ({csp})).monotonicity ++ "
+    return (f"PBCatcher.Reflect.formulaUnsat (((cspSig ({csp})).monotonicity ++ "
             f"EncConstr.combine (encodeCSP ({csp}))).toArray.map PBConstr.toNatConstr) := "
-            f"VeriPB.Reflect.checkProof_sound _ {num_vars} "
+            f"PBCatcher.Reflect.Fast.StepRefine.checkProofBoolFast_sound _ {num_vars} [] [] "
             f'(include_str "{cert_abspath}") (by native_decide)')
 
 
@@ -122,7 +122,7 @@ def _rmartifacts(module: str):
 
 def module_build_time(module: str, timeout: float | None = None) -> tuple[float | None, bool]:
     """Time `lake build <module>` after deleting its olean — one warm Lean process that
-    ofReduceBool-reflection kernel-checks EVERY theorem in the module (per-module build cost).
+    reflection (nativeEqTrue) kernel-checks EVERY theorem in the module (per-module build cost).
     Returns (wall_s, ok): (wall_s, True) on success, (wall_s, False) if the build errored,
     (None, False) on timeout (the process group is killed)."""
     _rmartifacts(module)
@@ -203,7 +203,7 @@ def native_decide_time(module: str, csp_expr: str, num_vars: int, cert_abspath: 
 def encode_time(module: str, csp_expr: str, num_constraints: int,
                 base: float, extra_open: str = "", timeout: int = 600):
     """Encoder-only recheck-minus-baseline (no certificate checking); (time_s|None, ok).
-    Subtract from native_decide_time to isolate PBLean's verified-checker cost."""
+    Subtract from native_decide_time to isolate pb-catcher's checker cost."""
     return _time_example(encode_expr(csp_expr, num_constraints), module, base, extra_open, timeout)
 
 
@@ -214,8 +214,8 @@ def runtime_split(module: str, csp_expr: str, num_vars: int, cert_abspath: str,
 
     Returns (wall_minus_base_s|None, encode_us|None, check_us|None, ok).  `encode_us` builds the
     checker-ready formula `(cspSig csp).monotonicity ++ EncConstr.combine (encodeCSP csp)` (strict
-    `Array.map` forces every constraint); `check_us` runs `checkProofBool` — the exact compiled
-    function the committed `Lean.ofReduceBool` reflection reduces — on the certificate.  `wall_minus_base_s` is
+    `Array.map` forces every constraint); `check_us` runs `checkProofBoolFast` — the compiled
+    function the committed `mkFormulaUnsatProof` reflection evaluates — on the certificate.  `wall_minus_base_s` is
     the whole `lake env lean`, i.e. ≈ the cost of *compiling* the reflected term (what scales with
     instance size), not the (sub-ms) runtime."""
     body = (
@@ -226,7 +226,7 @@ def runtime_split(module: str, csp_expr: str, num_vars: int, cert_abspath: str,
         " PBConstr.toNatConstr)\n"
         "  let n := cs.size\n"
         "  let t1 ← IO.monoNanosNow\n"
-        f'  let ok := VeriPB.Reflect.checkProofBool cs {num_vars} (include_str "{cert_abspath}")\n'
+        f'  let ok := PBCatcher.Reflect.Fast.checkProofBoolFast cs {num_vars} [] [] (include_str "{cert_abspath}")\n'
         "  let t2 ← IO.monoNanosNow\n"
         '  IO.println s!"SPLIT ENC {(t1 - t0) / 1000} CHK {(t2 - t1) / 1000} N {n} OK {ok}"\n')
     f = Path("/tmp/_sbc_split.lean")

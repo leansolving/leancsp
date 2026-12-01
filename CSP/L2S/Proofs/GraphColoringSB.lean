@@ -31,6 +31,7 @@ def edge_constraints (nodes : ℕ) (edges : List (Fin nodes × Fin nodes)) : Lis
 def graph_coloring_csp (nodes : ℕ) (edges : List (Fin nodes × Fin nodes)) (colors : ℕ) : IntCSP :=
   ⟨ nodes ,
     bound_constraints nodes colors ++ edge_constraints nodes edges ⟩
+attribute [reducible] graph_coloring_csp
 
 
 /-! ### Symmetry Breaking Constraint Definition -/

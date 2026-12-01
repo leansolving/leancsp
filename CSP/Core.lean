@@ -3,7 +3,7 @@ import Mathlib.Data.Vector.Mem
 import Mathlib.Data.List.Basic
 import Mathlib.Data.List.Defs
 import Mathlib.Data.Finset.Basic
-import Mathlib.Logic.Basic
+import Mathlib.Basic.Logic.Basic
 
 namespace CSP
 

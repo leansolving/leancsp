@@ -44,6 +44,7 @@ def nqueens_csp (n : ℕ) : IntCSP :=
     [row_constraint n] ++
     [diagonal_constraint n] ++
     [antidiagonal_constraint n] ⟩
+attribute [reducible] nqueens_csp
 
 /-! ### Symmetry Breaking Constraint Definition -/
 

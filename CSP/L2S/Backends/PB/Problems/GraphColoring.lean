@@ -18,7 +18,7 @@ Each is discharged by a **single** `csp_unsat` application over its committed
 kernel certificate — no per-problem signature, encoding, or bridge.  The generic
 encoder turns every `not_equal` edge into the aux-free order encoding and the
 bounds into the domain; `#print axioms` is `propext, Classical.choice, Quot.sound`
-plus the two reflection axioms `Lean.ofReduceBool` / `Lean.trustCompiler` (no `sorryAx`).
+plus one native axiom per theorem, e.g. `k3_2col_unsat._native.csp_unsat_file.ax_1_1` (no `sorryAx`).
 -/
 
 /-- **K₃ is not 2-colourable.** -/

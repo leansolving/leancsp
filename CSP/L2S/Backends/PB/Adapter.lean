@@ -164,7 +164,7 @@ theorem unsat_of_pb (csp : IntCSP) (lb ub : Fin csp.num_vars → ℤ)
     (hbound : ∀ i, bound i (lb i) (ub i) ∈ csp.constraints)
     (lin : List (List (Int × Fin csp.num_vars) × Int))
     (hlin : ∀ a, csp.isSolutionInt a → ∀ c ∈ lin, (c.1.map (fun p => p.1 * a p.2)).sum ≤ c.2)
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
         ((encodeLinear (toCSPSig csp lb ub hle) lin).toArray.map PBConstr.toNatConstr)) :
     ¬ csp.isSatisfiableInt := by
   rintro ⟨a, hsol⟩

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Single entry point for the LeanCSP experiments.
 
-    python3 experiments/run.py preflight                 # check tools + build checkbench + veripb
+    python3 experiments/run.py preflight                 # check tools + build checkbench + pb-catcher
     python3 experiments/run.py sbc     [--smoke] [fam...] # SBC speedup + checking-cost study
     python3 experiments/run.py scaling [--smoke]          # cutting-planes vs resolution proof size
     python3 experiments/run.py schur                      # Schur S(2)/S(3)/S(4) both pipelines, timed
     python3 experiments/run.py all     [--smoke]          # everything
 
 Each subcommand runs a `preflight` first (tool check, builds the native `checkbench` exe and the
-PBLean dependency). The SBC study additionally times the *in-Lean* checking cost via `lake build`,
-which is only meaningful with a PRECOMPILED PBLean checker — preflight warns loudly if it is not.
+pb-catcher dependency). The SBC study additionally times the *in-Lean* checking cost via `lake build`,
+which is only meaningful with a PRECOMPILED pb-catcher checker — preflight warns loudly if it is not.
 See experiments/README.md for what each study measures and its external-tool requirements.
 """
 from __future__ import annotations
@@ -40,11 +40,11 @@ def _have(tool: str) -> bool:
     return shutil.which(tool) is not None
 
 
-def _precompiled_veripb() -> bool:
-    """True iff PBLean's kernel closure is built as a precompiled native lib (its .so is produced
-    and gets loaded, so `ofReduceBool` runs the checker natively rather than interpreted)."""
-    lib = REPO / ".lake" / "packages" / "veripb" / ".lake" / "build" / "lib"
-    return bool(list(lib.glob("*VeriPBReflect*.so"))) if lib.exists() else False
+def _precompiled_pbcatcher() -> bool:
+    """True iff pb-catcher's checker is built as a precompiled native lib (its .so/.dylib is produced
+    and gets loaded, so `nativeEqTrue` runs the checker natively rather than interpreted)."""
+    lib = REPO / ".lake" / "packages" / "PBCatcher" / ".lake" / "build" / "lib"
+    return any(lib.glob(f"*PBCatcherReflect*.{ext}") for ext in ("so", "dylib")) if lib.exists() else False
 
 
 def preflight(need_inlean: bool = True) -> None:
@@ -55,22 +55,22 @@ def preflight(need_inlean: bool = True) -> None:
     missing = [t for t, (req, _) in TOOLS.items() if req and not _have(t)]
     if missing:
         sys.exit(f"\nERROR: required tools missing: {', '.join(missing)}")
-    print("  building native checkbench exe + PBLean ...", flush=True)
+    print("  building native checkbench exe + pb-catcher ...", flush=True)
     cb = subprocess.run(["lake", "build", "checkbench"], cwd=REPO, capture_output=True)
-    subprocess.run(["lake", "build", "veripb"], cwd=REPO, capture_output=True)
+    subprocess.run(["lake", "build", "PBCatcherReflect:shared"], cwd=REPO, capture_output=True)
     # Fail here, not an hour into the sweep: the SBC study shells out to this exe per instance, and
     # a missing binary surfaces as an uncaught FileNotFoundError inside native_check_time's Popen.
     if cb.returncode != 0 or not (REPO / ".lake" / "build" / "bin" / "checkbench").exists():
         sys.exit("\nERROR: `lake build checkbench` failed — the SBC study needs it to time the "
                  f"compiled checker.\n{cb.stderr.decode(errors='replace')[-1500:]}")
-    if need_inlean and not _precompiled_veripb():
-        print("\n  !! WARNING: PBLean is NOT precompiled (no VeriPBReflect .so found).\n"
+    if need_inlean and not _precompiled_pbcatcher():
+        print("\n  !! WARNING: pb-catcher is NOT precompiled (no PBCatcherReflect .so/.dylib found).\n"
               "     In-Lean checking times will be INTERPRETED (~10-20x slower) and NOT\n"
-              "     representative of the precompiled pipeline. PBLean ships the precompiled\n"
-              "     VeriPBReflect lib from v0.3.1 — check the `require veripb` pin in\n"
+              "     representative of the precompiled pipeline. pb-catcher ships the precompiled\n"
+              "     PBCatcherReflect lib — check the `require PBCatcher` pin in\n"
               "     lakefile.lean.\n", flush=True)
     else:
-        print("  OK   PBLean precompiled — in-Lean checking runs native" if need_inlean else "",
+        print("  OK   pb-catcher precompiled — in-Lean checking runs native" if need_inlean else "",
               flush=True)
 
 

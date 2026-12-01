@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Lean 4.36.0 and Mathlib v4.36.0 (from 4.30.0 and v4.30.0).
+- [pb-catcher](https://github.com/leansolving/pb-catcher) v0.8.0 replaces PBLean v0.3.1
+  as the Lean dependency that provides the verified checker.
+- Certificate theorems are built with `PBCatcher.Reflect.mkFormulaUnsatProof` instead of a
+  `Lean.ofReduceBool` term, which Lean 4.36 no longer provides. Each theorem now depends on one native
+  axiom of its own, e.g. `php_5_4_unsat._native.csp_unsat_file.ax_1_1`, in place of
+  `Lean.ofReduceBool` and `Lean.trustCompiler`.
+- The native axiom states that pb-catcher's fast checker accepts the certificate. Upstream
+  proves the fast checker equal to the verified checker (`checkProofBoolFast_eq`), and this
+  equality is part of each proof term.
+
 ## [0.2.0] - 2026-07-28
 
 This release adds the unsatisfiability side of the project. LeanCSP could already model a

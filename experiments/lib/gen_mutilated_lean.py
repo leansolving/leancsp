@@ -84,8 +84,8 @@ def mutilatedChessboard{board} : IntCSP :=
       ]⟩
 
 /-- **UNSAT via the generic pipeline** — the {board} × {board} mutilated chessboard has
-    no domino tiling, kernel-checked through PBLean's verified reflection checker
-    (`native_decide`; RoundingSat / veripb / serializer untrusted). -/
+    no domino tiling, kernel-checked through pb-catcher's verified reflection checker
+    (discharged by `mkFormulaUnsatProof`; RoundingSat / veripb / serializer untrusted). -/
 theorem mutilated_chessboard_{board}_unsat :
     ¬ mutilatedChessboard{board}.isSatisfiableInt :=
   csp_unsat_file mutilatedChessboard{board} {nplace} "certs/mutilated{board}.pbp"

@@ -215,7 +215,7 @@ theorem unsat_of_encoding (csp : IntCSP) (lb ub : Fin csp.num_vars → ℤ)
     (es : List (EncConstr (toCSPSig csp lb ub hle)))
     (hpre : ∀ a, csp.isSolutionInt a → ∀ e ∈ es, e.pre a)
     (hnd : ∀ a, ((es.flatMap (·.setsAux a)).map Prod.fst).Nodup)
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
         (((toCSPSig csp lb ub hle).monotonicity ++ EncConstr.combine es).toArray.map
           PBConstr.toNatConstr)) :
     ¬ csp.isSatisfiableInt := by

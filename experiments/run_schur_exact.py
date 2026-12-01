@@ -145,8 +145,8 @@ def main() -> None:
                 #    reflective checker absorbs the cert as a term literal (lean_check_kind=native_decide);
                 #  * big certs (S(4): ~102 MB, > cap): include_str-as-a-literal is impractical, so we
                 #    measure the OTHER committed path — csp_unsat_file + a module `lake build` that
-                #    reads the cert from disk and ofReduceBool-reflects it with the precompiled checker
-                #    (lean_check_kind=ofReduceBool). pipeline_build_time nets out the fixed per-build
+                #    reads the cert from disk and reflects it (mkFormulaUnsatProof) with the precompiled checker
+                #    (lean_check_kind=mkFormulaUnsatProof). pipeline_build_time nets out the fixed per-build
                 #    import overhead and returns (net_s, gross_s, status); `nv` is the same dump_opb nv.
                 if int(cert_bytes) <= NATIVE_DECIDE_CAP:
                     cabs = str(CERTDIR / f"schur_{'2_5' if (c,m)==(2,5) else '3_14'}_vp.pbp") \
@@ -159,7 +159,7 @@ def main() -> None:
                     net_s, _gross_s, pstat = lean_recheck.pipeline_build_time(
                         VP_MODULE, vp_expr(m, c), nv, str(kernel), {}, timeout=2000)
                     lean_chk = harness.fmt(net_s)
-                    kind = "ofReduceBool"
+                    kind = "mkFormulaUnsatProof"
                     ustatus = "UNSAT/CHECKED" if pstat == "OK" else "UNSAT/CHECK-FAIL"
             else:
                 ustatus = "VERIPB-FAIL"

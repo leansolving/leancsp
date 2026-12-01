@@ -1,6 +1,7 @@
 import CSP.L2S.Backend
 import CSP.L2S.Backends.MiniZinc
 import CSP.L2S.Backends.SMTLIB
+import Std.Data.TreeMap
 
 namespace CSP.L2S
 
@@ -209,12 +210,12 @@ def countConstraintsByType (csp : IntCSP) : String :=
       | IntConstraint.strictLexRevLeader => "strictLexRevLeader"
       | IntConstraint.disjunctive _ _ => "disjunctive"
       | IntConstraint.unknown _ _ => "unknown"
-    match acc.find? key with
+    match acc.get? key with
     | some n => acc.insert key (n + 1)
     | none => acc.insert key 1
-  ) (Lean.RBMap.empty : Lean.RBMap String ℕ compare)
+  ) (Std.TreeMap.empty : Std.TreeMap String ℕ compare)
 
-  let lines := counts.fold (fun acc key count => s!"{key}: {count}" :: acc) []
+  let lines := counts.foldl (fun acc key count => s!"{key}: {count}" :: acc) []
   String.intercalate "\n" lines.reverse
 
 end CSP.L2S

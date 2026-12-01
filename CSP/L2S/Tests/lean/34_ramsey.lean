@@ -50,6 +50,7 @@ def ramsey_constraints (n : ℕ) : List (IntConstraint (ramsey_num_edges n)) :=
 
 def ramsey_r33_csp (n : ℕ) : IntCSP :=
   ⟨ramsey_num_edges n, ramsey_bounds n ++ ramsey_constraints n⟩
+attribute [reducible] ramsey_r33_csp
 
 -- K₅ is 2-colourable with no monochromatic triangle (SAT).
 def ramsey_3_3_K5 : IntCSP := ramsey_r33_csp 5

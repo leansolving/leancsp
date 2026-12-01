@@ -1,4 +1,4 @@
-import VeriPB.Tactic.Sat.Reflect
+import PBCatcher.ReflectFast
 
 open Sat.PB
 
@@ -35,10 +35,11 @@ def parseConstrs (s : String) : Array Constr := Id.run do
     cs := cs.push { terms := terms.toList, degree := degree }
   return cs
 
-/-- `checkbench <constrs-file> <numVars> <proof-file>`: time ONE compiled `checkProofBool`.
+/-- `checkbench <constrs-file> <numVars> <proof-file>`: time ONE compiled
+    `PBCatcher.Reflect.Fast.checkProofBoolFast` (empty objective and name table).
     The constraint array is parsed and the proof read *before* the clock; the result is forced
-    (an unbalanced `if`) *before* the second reading. This is native code — the exact function
-    `Lean.ofReduceBool` reduces in the committed pipeline. -/
+    (an unbalanced `if`) *before* the second reading. This is native code — the function
+    `mkFormulaUnsatProof` evaluates natively in the committed pipeline. -/
 def main (args : List String) : IO Unit := do
   match args with
   | [constrsFile, numVarsStr, proofFile] =>
@@ -47,8 +48,8 @@ def main (args : List String) : IO Unit := do
     let proof ← IO.FS.readFile proofFile
     let _ := proof.length
     let t0 ← IO.monoNanosNow
-    let ok := VeriPB.Reflect.checkProofBool cs numVarsStr.toNat! proof
-    if ok then pure () else IO.eprintln "checkProofBool returned false"
+    let ok := PBCatcher.Reflect.Fast.checkProofBoolFast cs numVarsStr.toNat! [] [] proof
+    if ok then pure () else IO.eprintln "checkProofBoolFast returned false"
     let t1 ← IO.monoNanosNow
     IO.println s!"NATIVE {t1 - t0} OK {ok} NCONS {cs.size}"
   | _ => IO.eprintln "usage: checkbench <constrs-file> <numVars> <proof-file>"

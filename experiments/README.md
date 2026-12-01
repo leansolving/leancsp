@@ -11,7 +11,7 @@ Three studies, run from one entry point. The `results/` directories are committe
 
 ## 1. Setup
 
-Build the project first, which also pins the precompiled PBLean checker that the SBC study's
+Build the project first, which also pins the precompiled pb-catcher checker that the SBC study's
 in-Lean timings assume:
 
 ```bash
@@ -46,7 +46,7 @@ python3 experiments/run.py schur
 python3 experiments/run.py all
 ```
 
-Each subcommand preflights first, checking the tools and building `checkbench` and PBLean.
+Each subcommand preflights first, checking the tools and building `checkbench` and pb-catcher.
 Add `--smoke` for a quick pass over the two smallest instances per family, written to
 gitignored `*.smoke.*` files. Restrict to families with e.g.
 `python3 experiments/run.py sbc php oddcycle`.
@@ -66,7 +66,7 @@ speedups are lower bounds. Certificates can reach hundreds of megabytes.
 Render the SBC table as LaTeX with `python3 experiments/lib/latex_table.py`.
 
 The SBC study records two separate checking costs per instance: `check_ns`, the compiled
-`checkProofBool` measured by the `checkbench` executable, and `pipeline_net_s`, a real
+`checkProofBoolFast` measured by the `checkbench` executable, and `pipeline_net_s`, a real
 `lake build` of one reflection theorem net of an imports-only baseline. A `check_status` of
 `FALSE` means the certificate was rejected, so that timing is never a checking cost.
 

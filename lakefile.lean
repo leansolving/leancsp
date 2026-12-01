@@ -5,13 +5,13 @@ package "CSP" where
   version := v!"0.2.0"
 
 require "mathlib" from git
-  "https://github.com/leanprover-community/mathlib4.git" @ "v4.30.0"
+  "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
 
--- PBLean: the verified VeriPB proof checker (`checkProofBool` / `checkProof_sound`).
--- Keep at v0.3.1 or later — earlier tags lack the precompiled `VeriPBReflect` library,
--- without which certificate checking falls back to the interpreter.
-require veripb from git
-  "https://github.com/leansolving/pblean" @ "v0.3.1"
+-- pb-catcher: the verified VeriPB proof checker (`checkProofBool` / `checkProof_sound`,
+-- `Reflect.mkFormulaUnsatProof`). Its precompiled `PBCatcherReflect` library runs the
+-- fast checker natively when a certificate theorem is elaborated.
+require PBCatcher from git
+  "https://github.com/leansolving/pb-catcher" @ "v0.8.0"
 
 @[default_target]
 lean_lib "CSP" where
@@ -19,7 +19,7 @@ lean_lib "CSP" where
   -- committed certificate; the default single-root glob would compile only `CSP.lean`.
   globs := #[.andSubmodules `CSP]
 
--- Times the compiled `checkProofBool` on a certificate; used by the experiments.
+-- Times the compiled `checkProofBoolFast` on a certificate; used by the experiments.
 lean_exe checkbench where
   srcDir := "experiments/lib"
   root := `CheckBench

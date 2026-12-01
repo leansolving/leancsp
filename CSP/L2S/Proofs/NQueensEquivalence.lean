@@ -143,6 +143,7 @@ def nqueens_csp2D (n : ℕ) : IntCSP :=
     col_constraints2D n  ++
     diag_constraints2D n  ++
     antidiag_constraints2D n ⟩
+attribute [reducible] nqueens_csp2D
 
 /-! ### Equivalence Functions (Projection and Lifting) -/
 
@@ -788,7 +789,7 @@ lemma π_preserves_diag_pos (hn : 0 < n) (x : IntAssignment (n*n))
     intro h_empty
     have h_in_empty : varIndex r_i i ∈ @antidiag_variables n (k : ℤ) := by
       unfold k
-      convert h_var_i_in using 2
+      convert h_var_i_in using 2 <;> omega
     rw [h_empty] at h_in_empty
     have h_not_in_empty : varIndex r_i i ∉ [] := by exact List.not_mem_nil
     contradiction
@@ -813,7 +814,7 @@ lemma π_preserves_diag_pos (hn : 0 < n) (x : IntAssignment (n*n))
 
   have h_i_in_k : varIndex r_i i ∈ @antidiag_variables n (k : ℤ) := by
     unfold k
-    convert h_var_i_in using 2
+    convert h_var_i_in using 2 <;> omega
   have h_j_in_k : varIndex r_j j ∈ @antidiag_variables n (k : ℤ) := by
     unfold k
     simp [h_same_antidiag]
@@ -1320,7 +1321,6 @@ lemma lift_satisfies_each_diagonal (q : IntAssignment n)
           | inr h1 => simp [h1]
         rw [h_step1]
         have h_boole := @Finset.sum_boole _ ℤ _ (fun v => lift hn q v = 1) _ (diag_variables d).toFinset
-        simp only at h_boole
         exact h_boole
       rw [h_eq_count] at h_sum_ge_2
       exact Int.ofNat_le.mp h_sum_ge_2
@@ -1462,7 +1462,6 @@ lemma lift_satisfies_each_antidiagonal (q : IntAssignment n)
           | inr h1 => simp [h1]
         rw [h_step1]
         have h_boole := @Finset.sum_boole _ ℤ _ (fun v => lift hn q v = 1) _ (antidiag_variables a).toFinset
-        simp only at h_boole
         exact h_boole
       rw [h_eq_count] at h_sum_ge_2
       exact Int.ofNat_le.mp h_sum_ge_2

@@ -52,7 +52,7 @@ def EncConstr.combine (es : List (EncConstr S)) : List (PBConstr (PBVar S)) :=
 theorem csp_unsat_of_enc (S : CSPSig) (es : List (EncConstr S))
     (auxOf : (Fin S.nInt → Int) → (Fin S.nBool → Bool) → (Fin S.nAux → Bool))
     (haux : ∀ a bA, ∀ e ∈ es, ∀ p ∈ e.setsAux a, auxOf a bA p.1 = p.2)
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
       ((S.monotonicity ++ EncConstr.combine es).toArray.map PBConstr.toNatConstr)) :
     ¬ ∃ (a : Fin S.nInt → Int), (∀ i, a i ∈ S.values i) ∧ ∀ e ∈ es, e.pre a := by
   rintro ⟨a, hdom, hpre⟩
@@ -69,7 +69,7 @@ theorem csp_unsat_of_enc (S : CSPSig) (es : List (EncConstr S))
     obligation is vacuous). -/
 theorem csp_unsat_of_encfree (S : CSPSig) (es : List (EncConstr S))
     (hfree : ∀ a, ∀ e ∈ es, e.setsAux a = [])
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
       ((S.monotonicity ++ EncConstr.combine es).toArray.map PBConstr.toNatConstr)) :
     ¬ ∃ (a : Fin S.nInt → Int), (∀ i, a i ∈ S.values i) ∧ ∀ e ∈ es, e.pre a := by
   refine csp_unsat_of_enc S es (fun _ _ _ => false) ?_ hunsat
@@ -108,7 +108,7 @@ def globalAuxOf (es : List (EncConstr S))
     aux-setter is needed. -/
 theorem csp_unsat_of_enc_alloc (S : CSPSig) (es : List (EncConstr S))
     (hnd : ∀ a, ((es.flatMap (·.setsAux a)).map Prod.fst).Nodup)
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
       ((S.monotonicity ++ EncConstr.combine es).toArray.map PBConstr.toNatConstr)) :
     ¬ ∃ (a : Fin S.nInt → Int), (∀ i, a i ∈ S.values i) ∧ ∀ e ∈ es, e.pre a := by
   refine csp_unsat_of_enc S es (globalAuxOf es) ?_ hunsat

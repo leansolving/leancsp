@@ -10,7 +10,7 @@ value per variable, in variable order).  At elaboration time `csp_sat_file` read
 builds the `IntAssignment`, and proves `IntCSP.isSatisfiableInt` by kernel `decide`.
 
 The solver is fully untrusted: a wrong witness simply fails `decide`, never yields an
-unsound theorem.  This path uses no `native_decide` / `ofReduceBool`, so
+unsound theorem.  This path uses no `native_decide` / native evaluation, so
 witness-checked theorems stay axiom-clean.
 
 Witness files store non-negative integer tokens; other tokens are skipped.

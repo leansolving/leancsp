@@ -3081,7 +3081,7 @@ theorem csp_sat_pb_sat (csp : IntCSP)
     certificate over `encodeCSP csp`, the CSP is unsatisfiable.  No other per-instance
     obligation. -/
 theorem csp_unsat (csp : IntCSP)
-    (cert : VeriPB.Reflect.formulaUnsat
+    (cert : PBCatcher.Reflect.formulaUnsat
       (((cspSig csp).monotonicity ++ EncConstr.combine (encodeCSP csp)).toArray.map
         PBConstr.toNatConstr))
     (hbound : ∀ i : Fin csp.num_vars,
@@ -3106,13 +3106,15 @@ theorem csp_unsat (csp : IntCSP)
 
 open Lean Lean.Meta Lean.Elab Lean.Elab.Term in
 /-- The elaborator behind `csp_unsat_file`.  It discharges the reflection check with
-    a hand-built `Lean.ofReduceBool` term — an `addAndCompile`d `Bool` aux plus
-    `ofReduceBool` and `checkProof_sound` — rather than the `native_decide` *tactic*,
-    so every committed theorem carries the single stable `Lean.ofReduceBool` axiom
-    instead of a fresh per-theorem `._native.native_decide.ax`.  The certificate is
-    spliced by `include_str` at compile time. -/
+    `PBCatcher.Reflect.mkFormulaUnsatProof`: one native evaluation of pb-catcher's fast
+    checker, recorded as a per-theorem axiom `_native.csp_unsat_file.ax_*` (the
+    mechanism of `native_decide`), rewritten to the verified checker and passed to
+    `checkProof_sound`.  The certificate is spliced by `include_str` at compile time. -/
 elab "cspUnsatReflect " cspStx:term:max numVarsStx:term:max certStx:term:max : term => do
   let certE ← instantiateMVars (← elabTerm certStx (some (Lean.mkConst ``String)))
+  let certStr ← match certE.consumeMData with
+    | .lit (.strVal s) => pure s
+    | _ => throwError "cspUnsatReflect: the certificate is not a string literal:{indentExpr certE}"
   let csE ← instantiateMVars (← elabTerm
     (← `((((cspSig $cspStx).monotonicity ++ EncConstr.combine (encodeCSP $cspStx)).toArray.map
           PBConstr.toNatConstr)))
@@ -3122,19 +3124,12 @@ elab "cspUnsatReflect " cspStx:term:max numVarsStx:term:max certStx:term:max : t
     | some n => pure n
     | none => mkFreshUserName `_cspUnsat
   let certName := baseName ++ `cert
-  let auxName := certName ++ `check
-  addAndCompile <| .defnDecl {
-    name := auxName, levelParams := [], type := Lean.mkConst ``Bool
-    value := mkApp3 (Lean.mkConst ``VeriPB.Reflect.checkProofBool) csE numE certE
-    hints := .abbrev, safety := .safe }
-  let auxConst := Lean.mkConst auxName
-  let hEqTrue := mkApp3 (Lean.mkConst ``Lean.ofReduceBool) auxConst (Lean.mkConst ``Bool.true)
-    (mkApp2 (Lean.mkConst ``Eq.refl [.succ .zero]) (Lean.mkConst ``Bool)
-      (mkApp (Lean.mkConst ``Lean.reduceBool) auxConst))
+  let certPrf ← PBCatcher.Reflect.mkFormulaUnsatProof `csp_unsat_file csE numE certStr
+    (some (← getRef))
   addDecl <| Declaration.thmDecl {
     name := certName, levelParams := []
-    type := mkApp (Lean.mkConst ``VeriPB.Reflect.formulaUnsat) csE
-    value := mkApp4 (Lean.mkConst ``VeriPB.Reflect.checkProof_sound) csE numE certE hEqTrue }
+    type := mkApp (Lean.mkConst ``PBCatcher.Reflect.formulaUnsat) csE
+    value := certPrf }
   elabTerm (← `(csp_unsat $cspStx $(mkIdent certName))) none
 
 /-- **File-based generic UNSAT.**  `csp_unsat_file csp numVars "certs/foo.pbp"` is

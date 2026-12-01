@@ -395,6 +395,6 @@ theorem domainSymmetry_comp (csp : IntCSP)
   have h₁_sol := h₁ assignment h_solution
   have h₂_sol := h₂ (δ₁ ∘ assignment) h₁_sol
   simp only [Equiv.trans, Equiv.coe_fn_mk] at h₂_sol ⊢
-  convert h₂_sol using 1
+  convert h₂_sol using 1 <;> rfl
 
 end CSP.L2S

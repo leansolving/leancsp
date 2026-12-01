@@ -167,7 +167,7 @@ theorem extend_intValue (a : Fin S.nInt → Int) (bA : Fin S.nBool → Bool)
 /-- **Generic UNSAT spine.** If every in-domain solution's induced valuation
     `extend a bA (auxOf a bA)` models the encoder's constraints `userConstrs`, and
     those together with the staircase clauses are `formulaUnsat`, then no solution
-    exists.  The spine discharges monotonicity itself and bridges to PBLean; a
+    exists.  The spine discharges monotonicity itself and bridges to pb-catcher; a
     caller proves only its own constraints.  Unlike `csp_unsat_of_linear` the
     aux/bool variables are not pinned to `false`, so aux-using encodings can set
     their fresh variables from the solution. -/
@@ -178,7 +178,7 @@ theorem csp_unsat_generic (S : CSPSig)
     (hsound : ∀ (a : Fin S.nInt → Int) (bA : Fin S.nBool → Bool),
         (∀ i, a i ∈ S.values i) → P a bA →
         ∀ c ∈ userConstrs, c.sat (extend a bA (auxOf a bA)))
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
       ((S.monotonicity ++ userConstrs).toArray.map PBConstr.toNatConstr)) :
     ¬ ∃ (a : Fin S.nInt → Int) (bA : Fin S.nBool → Bool),
         (∀ i, a i ∈ S.values i) ∧ P a bA := by
@@ -222,7 +222,7 @@ theorem extend_sat_encodeLinearLe (a : Fin S.nInt → Int) (bA : Fin S.nBool →
     assignment satisfies them all.  The aux-free specialization of
     `csp_unsat_generic`. -/
 theorem csp_unsat_of_linear (S : CSPSig) (lin : List (List (Int × Fin S.nInt) × Int))
-    (hunsat : VeriPB.Reflect.formulaUnsat
+    (hunsat : PBCatcher.Reflect.formulaUnsat
       ((encodeLinear S lin).toArray.map PBConstr.toNatConstr)) :
     ¬ ∃ a : Fin S.nInt → Int, (∀ i, a i ∈ S.values i) ∧
         ∀ c ∈ lin, ((c.1).map (fun p => p.1 * a p.2)).sum ≤ c.2 := by

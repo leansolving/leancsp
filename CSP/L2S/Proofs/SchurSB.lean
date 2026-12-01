@@ -46,6 +46,7 @@ def schur_triple_constraints (n : ℕ) (triples : List (Fin n × Fin n × Fin n)
 /-- Schur CSP -/
 def schur_csp_triples (n : ℕ) (colors : ℕ) (triples : List (Fin n × Fin n × Fin n)) : IntCSP :=
   ⟨n, schur_bound_constraints n colors ++ schur_triple_constraints n triples⟩
+attribute [reducible] schur_csp_triples
 
 /-! ### Symmetry Breaking Constraint Definition -/
 
@@ -215,6 +216,7 @@ theorem schur_sb_equisatisfiability (n colors : ℕ)
 /-- Schur CSP with triples computed from n -/
 def schur_csp (n colors : ℕ) : IntCSP :=
   schur_csp_triples n colors (schurTriples n)
+attribute [reducible] schur_csp
 
 /-- Extended Schur CSP with SBC, triples computed from n -/
 def schur_sb (n : ℕ) (h_n : 0 < n) (colors : ℕ) : IntCSP :=

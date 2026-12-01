@@ -75,13 +75,13 @@ theorem solution_space_isomorphism (csp : IntCSP) :
 
 theorem mkEmpty_embedding_preservation (num_vars : ℕ) :
     embed (mkEmpty num_vars) = ([] : CSP (VarType num_vars) constantDomainType) := by
-  simp [embed, mkEmpty]
+  simp [embed, mkEmpty] <;> rfl
 
 theorem addConstraint_embedding_commutes (csp : IntCSP)
     (constraint : IntConstraint csp.num_vars) :
     embed (csp.addConstraint constraint) =
     add_constraint (embed csp) (toDynamic constraint) := by
-  simp [embed, addConstraint, add_constraint]
+  simp [embed, addConstraint, add_constraint] <;> rfl
 
 /-! ### Constraint Extraction -/
 

@@ -1,7 +1,7 @@
 # LeanCSP
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Lean 4](https://img.shields.io/badge/Lean-4.30.0-blue.svg)](lean-toolchain)
+[![Lean 4](https://img.shields.io/badge/Lean-4.36.0-blue.svg)](lean-toolchain)
 
 A Lean 4 project formalizing Constraint Satisfaction Problems, with proofs of equivalence,
 equisatisfiability, and symmetry breaking. The **L2S (LeanToSolver)** framework lets you use
@@ -36,7 +36,8 @@ source $HOME/.elan/env
 ```
 
 RoundingSat and veripb are only needed to generate a new certificate. Re-checking the
-committed ones needs nothing but Lean. The Lean dependency PBLean, which provides the
+committed ones needs nothing but Lean. The Lean dependency
+[pb-catcher](https://github.com/leansolving/pb-catcher) v0.8.0, which provides the
 verified proof checker, is fetched automatically by Lake.
 
 ## Building the Project
@@ -125,9 +126,10 @@ with `experiments/gen_cert.py <Module> <cspExpr> <out>`, which needs `roundingsa
    their own.
 2. **Solve.** The constraints are written as OPB, RoundingSat solves them, and veripb
    elaborates its log into a certificate committed under `Problems/certs/`.
-3. **Check.** PBLean's verified checker re-runs the certificate against the Lean-side
-   constraints, and `csp_unsat` turns the result into `¬ csp.isSatisfiableInt`. A bad
-   certificate makes the check fail, so the theorem does not go through.
+3. **Check.** pb-catcher's fast checker, proved equal to its verified checker, re-runs the
+   certificate against the Lean-side constraints, and `csp_unsat` turns the result into
+   `¬ csp.isSatisfiableInt`. A bad certificate makes the check fail, so the theorem does
+   not go through.
 
 The same pattern works for satisfiability: `csp_sat_file` re-checks an external solver's
 witness with kernel `decide`.

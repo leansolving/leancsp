@@ -7,9 +7,9 @@ namespace CSP.L2S.PB
 /-!
 # PB backend — the `csp_reflect_unsat` and `csp_decide` commands
 
-Two ways to register `name : VeriPB.Reflect.formulaUnsat cs` from a PB UNSAT
-certificate, both discharging the kernel proof through PBLean's reflection
-checker with a hand-built `Lean.ofReduceBool` term:
+Two ways to register `name : PBCatcher.Reflect.formulaUnsat cs` from a PB UNSAT
+certificate, both discharging the kernel proof through pb-catcher's reflection
+checker via `PBCatcher.Reflect.mkFormulaUnsatProof` (one per-use native axiom):
 
 * **`csp_reflect_unsat name cs numVars "proof.pbp"`** reads a *committed* kernel
   proof file, so no external solver runs at build time.
@@ -19,33 +19,21 @@ checker with a hand-built `Lean.ofReduceBool` term:
 
 For committed theorems prefer `csp_unsat_file` (`GenericEncode.lean`), which
 derives `cs` from the CSP itself.  RoundingSat, veripb, the serializer and the
-`.opb`/`.pbp` files stay outside the trust base: a wrong certificate makes the
-check return `false`, so elaboration fails rather than producing a bad theorem. -/
+`.opb`/`.pbp` files stay outside the trust base: the checker rejects a wrong
+certificate, so elaboration fails rather than producing a bad theorem. -/
 
 open Lean Lean.Elab Lean.Elab.Command Lean.Meta
 
-/-- Register `declName : VeriPB.Reflect.formulaUnsat csExpr` from a kernel proof
-    string, discharged by a hand-built `Lean.ofReduceBool` term.  The certificate is
-    untrusted: a wrong one makes the reduction `false` and the `Eq.refl` term fails
-    to typecheck. -/
-private def registerFormulaUnsat (declName : Name) (csExpr numVarsExpr : Expr)
+/-- Register `declName : PBCatcher.Reflect.formulaUnsat csExpr` from a kernel proof
+    string, discharged by `PBCatcher.Reflect.mkFormulaUnsatProof` (one native
+    evaluation of the fast checker, recorded as a per-use axiom
+    `_native.<tacName>.ax_*`).  The certificate is untrusted: if the checker
+    rejects it, elaboration fails with an error. -/
+private def registerFormulaUnsat (tacName declName : Name) (csExpr numVarsExpr : Expr)
     (proofStr : String) : TermElabM Unit := do
-  let proofStrExpr := mkStrLit proofStr
-  -- the Boolean check, compiled for native evaluation
-  let checkExpr := mkApp3 (mkConst ``VeriPB.Reflect.checkProofBool)
-    csExpr numVarsExpr proofStrExpr
-  let auxName := declName ++ `check
-  addAndCompile <| .defnDecl {
-    name := auxName, levelParams := [], type := mkConst ``Bool,
-    value := checkExpr, hints := .abbrev, safety := .safe }
-  let auxConst := mkConst auxName
-  let rflPrf := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkConst ``Bool)
-    (mkApp (mkConst ``Lean.reduceBool) auxConst)
-  let hEqTrue := mkApp3 (mkConst ``Lean.ofReduceBool) auxConst (mkConst ``Bool.true) rflPrf
-  -- checkProof_sound : checkProofBool … = true → formulaUnsat cs
-  let unsatProof := mkApp4 (mkConst ``VeriPB.Reflect.checkProof_sound)
-    csExpr numVarsExpr proofStrExpr hEqTrue
-  let finalType := mkApp (mkConst ``VeriPB.Reflect.formulaUnsat) csExpr
+  let unsatProof ← PBCatcher.Reflect.mkFormulaUnsatProof tacName csExpr numVarsExpr
+    proofStr (some (← getRef))
+  let finalType := mkApp (mkConst ``PBCatcher.Reflect.formulaUnsat) csExpr
   addDecl <| Declaration.thmDecl {
     name := declName, levelParams := [], type := finalType, value := unsatProof }
 
@@ -60,8 +48,8 @@ private def elabUnsatArgs (cs numVars : Syntax) : TermElabM (Expr × Expr) := do
   return (csExpr, numVarsExpr)
 
 /-- `csp_reflect_unsat name cs numVars "proof.pbp"` registers
-    `name : VeriPB.Reflect.formulaUnsat cs` from a committed VeriPB kernel proof,
-    checked by PBLean's reflection checker and discharged by a `Lean.ofReduceBool` term. -/
+    `name : PBCatcher.Reflect.formulaUnsat cs` from a committed VeriPB kernel proof,
+    checked by pb-catcher's reflection checker (`mkFormulaUnsatProof`). -/
 elab "csp_reflect_unsat " name:ident ppSpace cs:term:max ppSpace
     numVars:term:max ppSpace proofFile:str : command => do
   let declName := (← getCurrNamespace) ++ name.getId
@@ -69,8 +57,8 @@ elab "csp_reflect_unsat " name:ident ppSpace cs:term:max ppSpace
   liftTermElabM do
     let (csExpr, numVarsExpr) ← elabUnsatArgs cs numVars
     let proofStr ← IO.FS.readFile proofPath
-    registerFormulaUnsat declName csExpr numVarsExpr proofStr
-    logInfo m!"Registered {declName} : formulaUnsat (PBLean reflection)"
+    registerFormulaUnsat `csp_reflect_unsat declName csExpr numVarsExpr proofStr
+    logInfo m!"Registered {declName} : formulaUnsat (pb-catcher reflection)"
 
 /-- Run an external command, throwing on non-zero exit; returns stdout. -/
 private def runCmd (cmd : String) (args : Array String) (ctx : String) :
@@ -93,7 +81,7 @@ private unsafe def evalOPBUnsafe (csExpr numVarsExpr : Expr) : TermElabM String 
 private opaque evalOPB (csExpr numVarsExpr : Expr) : TermElabM String
 
 /-- `csp_decide name cs numVars` serializes `cs` to OPB, runs RoundingSat + veripb
-    at elaboration time, and registers `name : VeriPB.Reflect.formulaUnsat cs`.
+    at elaboration time, and registers `name : PBCatcher.Reflect.formulaUnsat cs`.
     **Not hermetic** — needs `roundingsat` and `veripb` on `PATH`. -/
 elab "csp_decide " name:ident ppSpace cs:term:max ppSpace
     numVars:term:max : command => do
@@ -120,9 +108,9 @@ elab "csp_decide " name:ident ppSpace cs:term:max ppSpace
            satisfiable, or the OPB was rejected.\nRoundingSat output:\n{rsOut}"
       let _ ← runCmd "veripb" #["--elaborate", kernelPath, opbPath.toString, augPath] "veripb"
       let proofStr ← IO.FS.readFile (System.FilePath.mk kernelPath)
-      registerFormulaUnsat declName csExpr numVarsExpr proofStr
+      registerFormulaUnsat `csp_decide declName csExpr numVarsExpr proofStr
       rm
-      logInfo m!"Registered {declName} : formulaUnsat (RoundingSat + veripb, ofReduceBool)"
+      logInfo m!"Registered {declName} : formulaUnsat (RoundingSat + veripb, pb-catcher reflection)"
     catch e =>
       rm
       throw e
