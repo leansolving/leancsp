@@ -61,7 +61,8 @@ lemma sol_bound (hsol : isSolutionInt (Bench.gen_langford n) a) (i : ℕ) (hi : 
     List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl
       (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩))))
   have := hsol _ hmem
-  simpa only [satisfiesConstraintInt, patternHolds, valAt] using this
+  simp only [satisfiesConstraintInt, patternHolds, valAt] at this
+  exact this
 
 /-- The two copies of digit `d0` are `d0+2` apart. -/
 lemma sol_spacing (hsol : isSolutionInt (Bench.gen_langford n) a) (d0 : ℕ) (hd : d0 < n) :

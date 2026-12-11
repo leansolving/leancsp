@@ -289,7 +289,7 @@ theorem satisfiesConstraintInt_iff_toDynamic {n : ℕ} (c : IntConstraint n)
     (a : IntAssignment n) :
     satisfiesConstraintInt c a ↔ satisfies_dynamic_constraint (toDynamic c) a := by
   have hfun : (fun i => a ((_root_.Vector.ofFn (id : Fin n → Fin n)).get i)) = a := by
-    funext i; congr 1; simp [_root_.Vector.get]
+    funext i; congr 1; apply Fin.ext; simp [_root_.Vector.get]; rfl
   unfold satisfiesConstraintInt toDynamic satisfies_dynamic_constraint satisfies_constraint
   simp only [CSP.sat, map_assignment, hfun, decide_eq_true_eq]
 
@@ -459,6 +459,7 @@ def mkEmpty (num_vars : ℕ) : IntCSP where
 def addConstraint (csp : IntCSP)
     (constraint : IntConstraint csp.num_vars) : IntCSP :=
   { csp with constraints := constraint :: csp.constraints }
+attribute [reducible] addConstraint
 
 /-- Add multiple constraints -/
 def addConstraints (csp : IntCSP)

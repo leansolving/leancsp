@@ -80,6 +80,7 @@ def sudoku_csp : IntCSP :=
     row_constraints (gridSize b) ++
     col_constraints (gridSize b) ++
     box_constraints b⟩
+attribute [reducible] sudoku_csp
 
 -- Expanded formulation: add box-value constraints to Latin Square matrix
 
@@ -107,6 +108,7 @@ def sudoku_matrix : IntCSP :=
     ls_row_value_constraints (gridSize b) ++
     ls_col_value_constraints (gridSize b) ++
     sudoku_box_value_constraints b⟩
+attribute [reducible] sudoku_matrix
 
 end SudokuDefinitions
 
@@ -472,6 +474,7 @@ lemma sudoku_backward_box_value (a : IntAssignment (gridSize b * gridSize b))
                     ⟨k.val % b, Nat.mod_lt k.val h_b⟩)) := by
     funext k
     simp [box_variables, _root_.Vector.get, _root_.Vector.ofFn]
+    rfl
   rw [h_box_eq] at h_box_nodup
   have h_inj : Function.Injective (fun k : Fin (b * b) => a (boxCellIndex b bi bj
       ⟨k.val / b, Nat.div_lt_of_lt_mul k.isLt⟩

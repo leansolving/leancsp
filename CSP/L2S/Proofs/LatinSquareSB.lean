@@ -87,6 +87,7 @@ def latin_square_csp (n : ℕ) : IntCSP :=
     bound_constraints n ++
     row_constraints n ++
     col_constraints n ⟩
+attribute [reducible] latin_square_csp
 
 /-! ### Column Permutation Symmetry -/
 
@@ -418,6 +419,7 @@ theorem latin_square_sbc_is_variable_symmetry_breaking (n : ℕ) (h_n : 0 < n) :
           (Vector.ofFn f).get k = f k := by
         intro α m f k
         simp only [Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn, Fin.val_cast, Fin.eta]
+        rfl
       -- The column permutation sends the row-0 variable for column k to that for σ k.
       have hperm : ∀ (k : Fin n),
           column_permutation n h_n σ ((row_variables ⟨0, h_n⟩).get k)

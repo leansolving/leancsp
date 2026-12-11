@@ -17,8 +17,9 @@ ROUNDINGSAT = os.environ.get("ROUNDINGSAT") or shutil.which("roundingsat")  # $R
 def gen_cert(k: int) -> str:
     """RoundingSat + veripb on pbgen's OPB -> Problems/certs/mutilated<2k>.pbp."""
     board = 2 * k
-    opb = Path(f"/tmp/mutilated{board}.opb")
-    log = Path(f"/tmp/mutilated{board}.pbp")
+    tmp = REPO / "experiments" / ".tmp"; tmp.mkdir(exist_ok=True)
+    opb = tmp / f"mutilated{board}.opb"
+    log = tmp / f"mutilated{board}.pbp"
     cert = CERT_DIR / f"mutilated{board}.pbp"
     opb.write_text(pbgen.mutilated_opb(k))
 
@@ -84,8 +85,8 @@ def mutilatedChessboard{board} : IntCSP :=
       ]⟩
 
 /-- **UNSAT via the generic pipeline** — the {board} × {board} mutilated chessboard has
-    no domino tiling, kernel-checked through PBLean's verified reflection checker
-    (`native_decide`; RoundingSat / veripb / serializer untrusted). -/
+    no domino tiling, kernel-checked through pb-catcher's verified reflection checker
+    (discharged by `mkFormulaUnsatProof`; RoundingSat / veripb / serializer untrusted). -/
 theorem mutilated_chessboard_{board}_unsat :
     ¬ mutilatedChessboard{board}.isSatisfiableInt :=
   csp_unsat_file mutilatedChessboard{board} {nplace} "certs/mutilated{board}.pbp"

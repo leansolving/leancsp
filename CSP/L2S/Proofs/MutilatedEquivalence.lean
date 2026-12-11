@@ -205,7 +205,8 @@ private lemma orient_range (k : ℕ) (a : IntAssignment (2 * k * (2 * k)))
       simp [hpres]
     exact List.mem_map.mpr ⟨c, List.mem_range.mpr hc, hfc⟩
   have := ha _ hmem
-  simpa only [satisfiesConstraintInt, patternHolds] using this
+  simp only [satisfiesConstraintInt, patternHolds] at this
+  exact this
 
 /-- A removed cell's value is pinned to `0`. -/
 private lemma orient_removed_zero (k : ℕ) (a : IntAssignment (2 * k * (2 * k)))
@@ -222,7 +223,8 @@ private lemma orient_removed_zero (k : ℕ) (a : IntAssignment (2 * k * (2 * k))
     exact List.mem_map.mpr ⟨c, List.mem_range.mpr hc, hfc⟩
   have hb : (0 : ℤ) ≤ valAt a (r * (2 * k) + c) ∧ valAt a (r * (2 * k) + c) ≤ 0 := by
     have := ha _ hmem
-    simpa only [satisfiesConstraintInt, patternHolds] using this
+    simp only [satisfiesConstraintInt, patternHolds] at this
+    exact this
   omega
 
 /-- **R reciprocity / legality.** If a present cell points `R = 4`, then `R` is legal
@@ -685,7 +687,7 @@ private lemma x_cell_sum (k : ℕ) (x : IntAssignment (2 * (2 * k) * (2 * k - 1)
     refine List.mem_filterMap.mpr ⟨c, List.mem_range.mpr hc, ?_⟩
     rw [if_neg (by simp [hpres])]
   have := hx _ hmem
-  simpa only [satisfiesConstraintInt, patternHolds] using this
+  simpa only [satisfiesConstraintInt, patternHolds, Nat.cast_one] using this
 
 /-- `liftOrient k x` evaluated at the cell index `(r,c)`, with the index arithmetic resolved. -/
 private lemma lift_at (k : ℕ) (hk : 2 ≤ k) (x : IntAssignment (2 * (2 * k) * (2 * k - 1)))

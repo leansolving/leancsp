@@ -41,6 +41,7 @@ def vdw_constraints (n : ℕ) (triples : List (ℕ × ℕ × ℕ)) : List (IntCo
 
 def vdw_csp (n : ℕ) : IntCSP :=
   ⟨n, vdw_bounds n ++ vdw_constraints n (vdw_ap_triples n)⟩
+attribute [reducible] vdw_csp
 
 -- {1,…,8} is still colourable without a monochromatic 3-AP (SAT).
 def vdw_2_3_8 : IntCSP := vdw_csp 8

@@ -15,10 +15,10 @@ are each proved `¬ isSatisfiableInt` by a **single** application of the generic
 encoding, or soundness bridge.  The only per-problem datum is the committed
 VeriPB kernel certificate under `certs/`, regenerated against the canonical
 encoder by `experiments/gen_cert.py` and loaded at compile time (`include_str`),
-kernel-checked through PBLean's reflection checker.
+kernel-checked through pb-catcher's reflection checker.
 
-`#print axioms` for each is `propext, Classical.choice, Quot.sound` + the two
-reflection axioms `Lean.ofReduceBool` / `Lean.trustCompiler` (no `sorryAx`).
+`#print axioms` for each is `propext, Classical.choice, Quot.sound` + one native
+axiom of its own, e.g. `php_5_4_unsat._native.csp_unsat_file.ax_1_1` (no `sorryAx`).
 -/
 
 /-- **Pigeonhole `php_3_2`** (three pigeons, two holes) is unsatisfiable. -/

@@ -129,6 +129,7 @@ def gen_mutilated (k : ℕ) : IntCSP :=
     (List.range N).filterMap fun c =>
       if mutRemoved N r c then none else some (IntConstraint.exactly_k (mutIncident k r c) 1)
   ⟨nplace, bounds ++ cells⟩
+attribute [reducible] gen_mutilated
 
 /-! ### Perfect matching / parity principle
 

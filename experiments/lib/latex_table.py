@@ -63,7 +63,9 @@ def spd(v):
         s = f"{v:.1f}"
     else:
         s = f"{v:.2g}"
-    return r"\textbf{" + s + "}" if v > 1 else s   # bold a speedup > 1 (SBC helps)
+    # bold a speedup > 1 (SBC helps), judged on the printed value so that
+    # e.g. 1.04 printed as "1.0" is not bolded
+    return r"\textbf{" + s + "}" if float(s.replace(",", "")) > 1 else s
 
 
 def check_fmt(ns_str, status):
@@ -110,8 +112,8 @@ def main():
     body = "\n".join(row(rows[f]) for f in ORDER if f in rows)
     print(r"""\begin{table*}[!t]
 \centering
-\setlength{\tabcolsep}{4pt}
-\resizebox{\ifdim\width>\textwidth \textwidth\else\width\fi}{!}{%
+{\small
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{l l r r r r r r r r r r r r}
 \toprule
  &  & \multicolumn{2}{c}{w/o SBC (lg.)} & \multicolumn{2}{c}{w/ SBC (lg.)} & \multicolumn{2}{c}{Speedup (lg.)} & \multicolumn{2}{c}{Speedup (geo.)} & \multicolumn{2}{c}{Check (native, s)} & \multicolumn{2}{c}{Check (in-Lean, s)} \\

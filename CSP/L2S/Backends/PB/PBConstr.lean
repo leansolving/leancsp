@@ -5,7 +5,7 @@ namespace CSP.L2S.PB
 /-!
 # PB backend — polymorphic pseudo-Boolean constraint mirror
 
-PBLean's kernel constraint type is monomorphic over `Nat`, but the encoder builds
+pb-catcher's kernel constraint type is monomorphic over `Nat`, but the encoder builds
 constraints over the typed `PBVar S` so that only valid thresholds can be named.
 `PBConstr V` is a structurally identical polymorphic mirror with the same
 `Σ aᵢ·lᵢ ≥ degree` semantics; `ToNat.lean` collapses `V := PBVar S` to `Nat`.

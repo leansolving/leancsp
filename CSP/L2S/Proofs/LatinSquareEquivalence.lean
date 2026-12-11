@@ -113,6 +113,7 @@ def latin_square_matrix : IntCSP :=
     ls_cell_one_hot n ++
     ls_row_value_constraints n ++
     ls_col_value_constraints n⟩
+attribute [reducible] latin_square_matrix
 
 end Definitions
 

@@ -76,6 +76,7 @@ def schur_constraints_1 : List (IntConstraint n) :=
 /-- Compact model CSP -/
 def schur_compact : IntCSP :=
   ⟨n, schur_bounds_1 n colors ++ schur_constraints_1 n triples⟩
+attribute [reducible] schur_compact
 
 -- Formulation 2: Binary Matrix Model
 
@@ -117,6 +118,7 @@ def schur_expanded : IntCSP :=
     schur_matrix_bounds_2 n colors ++
     schur_one_hot_constraints_2 n colors ++
     schur_triple_matrix_constraints_2 n colors triples⟩
+attribute [reducible] schur_expanded
 
 end Definitions
 

@@ -52,7 +52,7 @@ theorem schur_4_lb : (Schur.schur_csp 44 4).isSatisfiableInt :=
     (csp_sat_file ((Schur.schur_csp 44 4).addConstraint (value_precedence 4))
       "CSP/L2S/EndToEnd/sols/schur_c4_n44.sol")
 
-/-! ### Upper bounds (UNSAT): vp certificate → ofReduceBool reflection → lift via vp SBC -/
+/-! ### Upper bounds (UNSAT): vp certificate → native reflection → lift via vp SBC -/
 
 /-- **`S(2) < 5`.** -/
 theorem schur_2_ub : ¬ (Schur.schur_csp 5 2).isSatisfiableInt :=
@@ -89,6 +89,7 @@ with `python3 experiments/run.py schur` (which writes
 /-
 def schur_4_45_vp : IntCSP := (Schur.schur_csp 45 4).addConstraint (value_precedence 4)
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem schur_4_45_vp_unsat : ¬ schur_4_45_vp.isSatisfiableInt :=
   csp_unsat_file schur_4_45_vp 135

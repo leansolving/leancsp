@@ -172,6 +172,7 @@ def circuit_requires_k_inputs_base_csp (circuit : Circuit) (k : ℕ) : IntCSP :=
     | none => []
 
   ⟨total_nodes, bounds ++ circuit_constrs ++ satisfiability_constr ++ at_most_constr⟩
+attribute [reducible] circuit_requires_k_inputs_base_csp
 
 /-- Symmetry breaking constraint: circuit inputs in non-decreasing order.
     Requires circuit to have at least one input. -/

@@ -19,6 +19,7 @@ namespace Pigeonhole
 def php_csp (pigeons holes : ℕ) : IntCSP :=
   ⟨pigeons, (List.finRange pigeons).map (fun i => bound i 0 ((holes : ℤ) - 1)) ++
     [alldifferent (_root_.Vector.ofFn id)]⟩
+attribute [reducible] php_csp
 
 /-- `alldifferent` over well-formed variables is preserved by any domain permutation (injectivity). -/
 lemma alldifferent_preserved_by_perm {num_vars : ℕ} (δ : Equiv.Perm ℤ) (vars : List ℕ)

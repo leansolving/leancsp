@@ -48,6 +48,7 @@ def edge_constraints_1 (edges : List (Fin vertices × Fin vertices)) : List (Int
 def graph_coloring_vertex (vertices colors : ℕ) (edges : List (Fin vertices × Fin vertices)) : IntCSP :=
   ⟨ vertices,
     vertex_bounds_1 vertices colors ++ edge_constraints_1 vertices edges ⟩
+attribute [reducible] graph_coloring_vertex
 
 -- Formulation 2: Binary Matrix Model
 
@@ -89,6 +90,7 @@ def graph_coloring_matrix (vertices colors : ℕ)
     matrix_bounds_2 vertices colors ++
     one_hot_constraints_2 vertices colors ++
     edge_matrix_constraints_2 vertices colors edges ⟩
+attribute [reducible] graph_coloring_matrix
 
 end Definitions
 

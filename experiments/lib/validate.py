@@ -10,6 +10,8 @@ import pbgen
 
 REPO = Path(__file__).resolve().parent.parent.parent
 
+TMP = REPO / "experiments" / ".tmp"   # scratch files (gitignored), not /tmp
+
 PROBLEMS = "CSP.L2S.Backends.PB.Problems"
 
 
@@ -48,9 +50,10 @@ CASES = [
 
 
 def lean_dump(module: str, csp: str, extra_open: str, num_vars: int) -> str:
-    with tempfile.NamedTemporaryFile("w", suffix=".lean", dir="/tmp",
+    TMP.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", dir=TMP,
                                      delete=False) as f:
-        out = f"/tmp/_validate_{abs(hash((module, csp)))}.opb"
+        out = f"{TMP}/_validate_{abs(hash((module, csp)))}.opb"
         f.write(f"import {module}\nimport CSP.L2S.Backends.PB.Serialize\n"
                 f"open CSP.L2S CSP.L2S.PB {extra_open}\n"
                 f'#eval IO.FS.writeFile "{out}" '

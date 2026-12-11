@@ -7,7 +7,7 @@ namespace CSP.L2S.PB
 /-!
 # PB backend — the `PBVar → Nat` bridge
 
-The encoder builds constraints over the typed `PBVar S`; PBLean's kernel
+The encoder builds constraints over the typed `PBVar S`; pb-catcher's kernel
 constraint type is monomorphic over `Nat`.  This file injects `PBVar S` into `Nat`
 with a flat layout `[ Boolean vars | thresholds (by variable) | aux ]`, proves the
 injection injective, maps `PBConstr (PBVar S)` to `Sat.PB.Constr`, and proves the
@@ -108,12 +108,12 @@ theorem PBVar.toNat_injective : Function.Injective (@PBVar.toNat S) := by
 
 /-! ### Mapping constraints to `Sat.PB.Constr` -/
 
-/-- Map a typed literal to a `Nat`-variable PBLean literal. -/
+/-- Map a typed literal to a `Nat`-variable pb-catcher literal. -/
 def Lit.toNatLit : Lit (PBVar S) → Sat.PB.Literal
   | .pos x => .pos x.toNat
   | .neg x => .neg x.toNat
 
-/-- Map a typed constraint to a PBLean kernel constraint (coefficients/degree
+/-- Map a typed constraint to a pb-catcher kernel constraint (coefficients/degree
     unchanged; variables injected via `toNat`). -/
 def PBConstr.toNatConstr (c : PBConstr (PBVar S)) : Sat.PB.Constr :=
   { terms := c.terms.map (fun p => (p.1, p.2.toNatLit)), degree := c.degree }
@@ -160,7 +160,7 @@ theorem liftVal_toNat (v : PBVar S → Bool) (x : PBVar S) : liftVal v x.toNat =
 /-- **The unsat bridge.** If the `Nat`-mapped constraints are `formulaUnsat`, then
     no typed valuation satisfies all the typed constraints. -/
 theorem unsat_bridge (cs : Array (PBConstr (PBVar S)))
-    (hunsat : VeriPB.Reflect.formulaUnsat (cs.map PBConstr.toNatConstr))
+    (hunsat : PBCatcher.Reflect.formulaUnsat (cs.map PBConstr.toNatConstr))
     (v : PBVar S → Bool) :
     ∃ c ∈ cs.toList, ¬ c.sat v := by
   obtain ⟨c', hc', hnc'⟩ := hunsat (liftVal v)
