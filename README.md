@@ -190,7 +190,9 @@ added.
 
 `CSP/L2S/EndToEnd/` combines these with a verified symmetry break to state results about the
 original CSP. `SchurCertify.lean` pairs a solver witness with a certificate to pin the exact
-Schur numbers S(2) = 4 and S(3) = 13, and proves S(4) ≥ 44.
+Schur numbers S(2) = 4 and S(3) = 13, and proves S(4) ≥ 44. The certificate for S(4) = 44 is
+archived on Zenodo (<https://doi.org/10.5281/zenodo.25092698>); see
+[experiments/README.md](experiments/README.md#4-enabling-the-s4-upper-bound) to enable it.
 
 ### Symmetry breaking
 
@@ -236,6 +238,28 @@ transports both solutions and unsatisfiability across the reformulation.
 | `UnreachableInputElimination.lean` | Inputs with no path to outputs can be fixed to any value |
 | `ParityPathTheorem.lean` | Inputs with uniform parity to all outputs can be optimally fixed |
 | `CircuitInputSymmetryBreaking.lean` | Inputs with identical fanout can be ordered |
+
+## Citing
+
+If you use LeanCSP in your research, please cite the accompanying paper:
+
+> Pablo Manrique and Stefan Szeider. *LeanCSP: A Framework for Certifying Constraint
+> Reformulation and Solving in Lean.* arXiv:2607.28459, 2026.
+> <https://arxiv.org/abs/2607.28459>
+
+BibTeX citation:
+
+```bibtex
+@misc{manrique2026leancspframeworkcertifyingconstraint,
+      title={LeanCSP: A Framework for Certifying Constraint Reformulation and Solving in Lean},
+      author={Pablo Manrique and Stefan Szeider},
+      year={2026},
+      eprint={2607.28459},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2607.28459},
+}
+```
 
 ## License
 

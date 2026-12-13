@@ -14,6 +14,8 @@ REPO = Path(__file__).resolve().parent.parent.parent
 BENCH = REPO / "CSP" / "L2S" / "Backends" / "PB" / "Bench"   # temp reflection modules (under CSP/ so lake checks them)
 BENCH_CERTS = BENCH / "certs"                                # csp_unsat_file reads certs module-relative
 CHECKBENCH = REPO / ".lake" / "build" / "bin" / "checkbench"  # native compiled checker exe
+TMP = REPO / "experiments" / ".tmp"   # scratch .lean files (gitignored); kept inside the repo, not /tmp
+TMP.mkdir(exist_ok=True)
 _TMP = "ChkTmp"       # one-theorem reflection module
 _EMPTY = "ChkEmpty"   # imports-only baseline module (nets out fixed per-build overhead)
 
@@ -159,7 +161,7 @@ _IMPORTS = "import CSP.L2S.Backends.PB.GenericEncode\nimport {module}\n"
 
 
 def baseline(module: str, extra_open: str = "", repeats=5) -> float:
-    f = Path("/tmp/_sbc_baseline.lean")
+    f = TMP / "_sbc_baseline.lean"
     f.write_text(_IMPORTS.format(module=module) + f"open CSP.L2S CSP.L2S.PB {extra_open}\n")
     return _wall_min(["lake", "env", "lean", str(f)], repeats)
 
@@ -179,7 +181,7 @@ def _time_example(body: str, module: str, base: float, extra_open: str, timeout:
     One real run: confirms the goal elaborates *and* times it.  We deliberately do NOT re-run for a
     min-of-N estimate — each extra `lake env lean` is ~2.3 s of Lean/Mathlib startup that dwarfs the
     (~0–1 s) native_decide signal; one run keeps the sweep ~3× faster, at ±~0.3 s startup noise."""
-    f = Path("/tmp/_sbc_recheck.lean")
+    f = TMP / "_sbc_recheck.lean"
     f.write_text(_IMPORTS.format(module=module) + f"open CSP.L2S CSP.L2S.PB {extra_open}\n"
                  f"example : {body}\n")
     t0 = time.monotonic()
@@ -229,7 +231,7 @@ def runtime_split(module: str, csp_expr: str, num_vars: int, cert_abspath: str,
         f'  let ok := PBCatcher.Reflect.Fast.checkProofBoolFast cs {num_vars} [] [] (include_str "{cert_abspath}")\n'
         "  let t2 ← IO.monoNanosNow\n"
         '  IO.println s!"SPLIT ENC {(t1 - t0) / 1000} CHK {(t2 - t1) / 1000} N {n} OK {ok}"\n')
-    f = Path("/tmp/_sbc_split.lean")
+    f = TMP / "_sbc_split.lean"
     f.write_text(_IMPORTS.format(module=module) + f"open CSP.L2S CSP.L2S.PB {extra_open}\n" + body)
     t0 = time.monotonic()
     try:

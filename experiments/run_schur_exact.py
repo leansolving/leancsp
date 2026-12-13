@@ -89,7 +89,7 @@ def dump_opb(n: int, c: int, tag: str) -> tuple[Path, int]:
 
 def sat_check_wall(n: int, c: int, witness_rel: str, base: float) -> float | None:
     """`lake env lean` wall (minus import baseline) of the csp_sat_file kernel-`decide` obligation."""
-    f = Path("/tmp/_schur_sat_check.lean")
+    f = lean_recheck.TMP / "_schur_sat_check.lean"
     f.write_text(
         "import CSP.L2S.Witness\n" f"import {VP_MODULE}\n" "open CSP.L2S\n"
         "set_option maxRecDepth 10000 in\n"
@@ -108,7 +108,7 @@ def main() -> None:
 
     # Baselines (import-only `lake env lean` wall) for the two recheck flavours.
     sat_base = lean_recheck._wall_min(  # Witness + VP import baseline
-        ["lake", "env", "lean", _write("/tmp/_schur_sat_base.lean",
+        ["lake", "env", "lean", _write(str(lean_recheck.TMP / "_schur_sat_base.lean"),
             "import CSP.L2S.Witness\n" f"import {VP_MODULE}\nopen CSP.L2S\n")], repeats=3)
     unsat_base = lean_recheck.baseline(VP_MODULE, repeats=3)
 

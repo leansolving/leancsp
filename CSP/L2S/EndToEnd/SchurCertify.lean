@@ -89,6 +89,7 @@ with `python3 experiments/run.py schur` (which writes
 /-
 def schur_4_45_vp : IntCSP := (Schur.schur_csp 45 4).addConstraint (value_precedence 4)
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem schur_4_45_vp_unsat : ¬ schur_4_45_vp.isSatisfiableInt :=
   csp_unsat_file schur_4_45_vp 135
