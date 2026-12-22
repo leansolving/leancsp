@@ -357,7 +357,7 @@ def encodePattern (S : CSPSig) : IntConstraint S.nInt → List (EncConstr S)
   | .xor_all _ _ => []
   | .if_then _ _ _ _ => []
   | .if_then_or _ _ _ _ => []
-  | .product_rel_var _ _ _ => []
+  | .product_rel_var _ _ _ => []   -- aux-free dispatcher; binary encoding in `encodePatternAt`
   | .strictLexRevLeader => []   -- aux-free dispatcher; the real (aux-using) encoding lives in `encodePatternAt`
   | .disjunctive _ _ => []
   | .unknown _ _ => []
@@ -1668,6 +1668,113 @@ def encCount (js : List (Fin S.nInt)) (value : Int) (n : ℕ) : EncConstr S wher
     · exact hboth.1
     · exact hboth.2
 
+/-! ### `product_rel_var`: value-gated rows and pair clauses (aux-free)
+
+For `x · y op z` and each value `d` of `x`, the row `[x = d] → d·y op z` is one linear
+constraint relaxed by a Big-M term (two rows for `=`); `≠` is one clause per value pair
+instead. Gating on the variable with the smaller domain gives fewer rows. Soundness means every
+CSP solution satisfies the encoding, which is what `csp_unsat_file` needs. Each row has the
+form `Σ ≤ b + M·(1 − [x = d])`, with `M = bigM` and `[x = d]` from `adContrib`. -/
+
+/-- `Σ aᵢ·xᵢ ≤ b` relaxed by `M·(1 − [x = d])`, with `M = bigM terms b`. -/
+def encodeProductGate (x : Fin S.nInt) (d : Int) (terms : List (Int × Fin S.nInt)) (b : Int) :
+    SignedPBConstr (PBVar S) where
+  terms := (encodeLinearLe terms b).terms
+    ++ (adContrib x d).1.map (fun p => (bigM terms b * p.1, p.2))
+  rhs := (encodeLinearLe terms b).rhs - bigM terms b - bigM terms b * (adContrib x d).2
+
+/-- **Soundness.**  If `x = d` forces `Σ aᵢ·xᵢ ≤ b`, the gated row holds: the active row is
+    the constraint itself, otherwise `M` dominates the range (`linear_abs_bound`). -/
+theorem encodeProductGate_sound (v : Valuation S) (hv : v.orderConsistent)
+    (x : Fin S.nInt) (d : Int) (terms : List (Int × Fin S.nInt)) (b : Int)
+    (h : v.intValue x = d → (terms.map (fun p => p.1 * v.intValue p.2)).sum ≤ b) :
+    (encodeProductGate x d terms b).sat v := by
+  have hbound := linear_abs_bound v hv terms
+  rw [abs_le] at hbound
+  have hb : b ≤ |b| := le_abs_self b
+  have hb' : -b ≤ |b| := neg_le_abs b
+  have hA := adContrib_eval v hv x d
+  simp only [SignedPBConstr.sat, encodeProductGate, signedEval_append, signedEval_scaleTerms]
+  rw [signedEval_encode_eq]
+  have hM : bigM terms b * signedEval v (adContrib x d).1 + bigM terms b * (adContrib x d).2
+      = -(bigM terms b * if v.intValue x = d then 1 else 0) := by
+    rw [← mul_add, hA]; ring
+  have hM0 : 0 ≤ bigM terms b := by simp only [bigM]; omega
+  simp only [encodeLinearLe, bigM] at hM hM0 ⊢
+  split_ifs at hM with hx
+  · have := h hx
+    omega
+  · omega
+
+/-- The clause `x ≠ d ∨ y ≠ e ∨ z ≠ c` as `[x = d] + [y = e] + [z = c] ≤ 2`. -/
+def encodeProductNe (x : Fin S.nInt) (d : Int) (y : Fin S.nInt) (e : Int)
+    (z : Fin S.nInt) (c : Int) : SignedPBConstr (PBVar S) where
+  terms := (adContrib x d).1 ++ (adContrib y e).1 ++ (adContrib z c).1
+  rhs := -2 - ((adContrib x d).2 + (adContrib y e).2 + (adContrib z c).2)
+
+/-- **Soundness.**  If `x ≠ d ∨ y ≠ e ∨ z ≠ c`, at most two of the three indicators are set. -/
+theorem encodeProductNe_sound (v : Valuation S) (hv : v.orderConsistent)
+    (x : Fin S.nInt) (d : Int) (y : Fin S.nInt) (e : Int) (z : Fin S.nInt) (c : Int)
+    (h : v.intValue x ≠ d ∨ v.intValue y ≠ e ∨ v.intValue z ≠ c) :
+    (encodeProductNe x d y e z c).sat v := by
+  have hA := adContrib_eval v hv x d
+  have hB := adContrib_eval v hv y e
+  have hC := adContrib_eval v hv z c
+  simp only [SignedPBConstr.sat, encodeProductNe, signedEval_append]
+  split_ifs at hA hB hC <;> omega
+
+/-- The linear rows of `[x = d] → d·y op z`, each a `(terms, bound)` pair for `Σ ≤ bound`. -/
+def productRows (op : RelOp) (d : Int) (y z : Fin S.nInt) :
+    List (List (Int × Fin S.nInt) × Int) :=
+  match op with
+  | .LE => [([(d, y), (-1, z)], 0)]
+  | .LT => [([(d, y), (-1, z)], -1)]
+  | .GE => [([(-d, y), (1, z)], 0)]
+  | .GT => [([(-d, y), (1, z)], -1)]
+  | .EQ => [([(d, y), (-1, z)], 0), ([(-d, y), (1, z)], 0)]
+  | .NE => []  -- handled by `encodeProductNe`
+
+/-- `x · y op z` as a soundness-carrying entry (aux-free). -/
+def encProduct (x y z : Fin S.nInt) (op : RelOp) : EncConstr S where
+  constrs := match op with
+    | .NE => (S.values x).flatMap (fun d => (S.values y).filterMap (fun e =>
+        if d * e ∈ S.values z then normalize (encodeProductNe x d y e z (d * e)) else none))
+    | _ => (S.values x).flatMap (fun d =>
+        (productRows op d y z).filterMap (fun r => normalize (encodeProductGate x d r.1 r.2)))
+  pre := fun a => relHolds op (a x * a y) (a z)
+  setsAux := fun _ => []
+  sound := by
+    intro a bA auxA hdom hpre _ c hc
+    cases op
+    case NE =>
+      simp only [List.mem_flatMap, List.mem_filterMap] at hc
+      obtain ⟨d, _, e, _, hc⟩ := hc
+      split at hc
+      · rw [← normalize_sat_iff _ _ hc]
+        refine encodeProductNe_sound _ (extend_orderConsistent a bA auxA) x d y e z _ ?_
+        simp only [extend_intValue a bA auxA hdom]
+        simp only [relHolds] at hpre
+        by_contra hn
+        simp only [not_or, not_not] at hn
+        exact hpre (by rw [hn.1, hn.2.1, hn.2.2])
+      · exact absurd hc (by simp)
+    all_goals
+      rw [List.mem_flatMap] at hc
+      obtain ⟨d, _, hc⟩ := hc
+      rw [List.mem_filterMap] at hc
+      obtain ⟨r, hr, hnorm⟩ := hc
+      rw [← normalize_sat_iff _ _ hnorm]
+      refine encodeProductGate_sound _ (extend_orderConsistent a bA auxA) x d r.1 r.2 ?_
+      simp only [extend_intValue a bA auxA hdom]
+      intro hx
+      subst hx
+      simp only [productRows, List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [relHolds] at hpre
+      rcases hr with rfl | rfl
+      all_goals
+        simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+        linarith
+
 /-- `encodePattern` extended with a Big-M selector base.  The only constructors that can
     produce an aux-owning entry are the linear / sum / var-target relations with op `.NE`;
     these are routed through `encodeRelAt base`.  Every other constructor delegates to the
@@ -1939,6 +2046,14 @@ def encodePatternAt (S : CSPSig) (base : ℕ) : IntConstraint S.nInt → List (E
   | .strictLexRevLeader =>
       if hg : ∀ i : Fin S.nInt, S.values i = [0, 1, 2] then
         if hb : base < S.nAux then [encStrictLexRev S base hb hg] else []
+      else []
+  -- `product_rel_var` with a scope of two variables: value-gated rows over the one with the
+  -- smaller domain (aux-free; `.NE` as pair clauses); other arities give `[]`.
+  | .product_rel_var [i, j] op tvar =>
+      if h : i < S.nInt ∧ j < S.nInt ∧ tvar < S.nInt then
+        if (S.values ⟨j, h.2.1⟩).length < (S.values ⟨i, h.1⟩).length then
+          [encProduct ⟨j, h.2.1⟩ ⟨i, h.1⟩ ⟨tvar, h.2.2⟩ op]
+        else [encProduct ⟨i, h.1⟩ ⟨j, h.2.1⟩ ⟨tvar, h.2.2⟩ op]
       else []
   | c => encodePattern S c
 
@@ -2517,6 +2632,21 @@ theorem encodePatternAt_sound (base : ℕ) (c : IntConstraint S.nInt) (a : Fin S
             omega
         · exact absurd he (by simp)
       · exact absurd he (by simp)
+  case product_rel_var vars op tvar =>
+      -- scopes of other lengths fall back to `encodePattern` (no rows); the binary case is aux-free
+      rcases vars with _ | ⟨i, _ | ⟨j, _ | ⟨_, _⟩⟩⟩
+      all_goals try exact encodePattern_sound _ a hpat e he
+      simp only [encodePatternAt] at he; split at he
+      · rename_i h
+        have hh : relHolds op (valAt a i * valAt a j) (valAt a tvar) := by
+          simpa only [patternHolds, List.map_cons, List.map_nil, List.foldl_cons,
+            List.foldl_nil, one_mul] using hpat
+        simp only [valAt, h.1, h.2.1, h.2.2, dite_true] at hh
+        split at he <;> rw [List.mem_singleton] at he <;> subst he
+        · show relHolds op (a ⟨j, h.2.1⟩ * a ⟨i, h.1⟩) (a ⟨tvar, h.2.2⟩)
+          rwa [mul_comm]
+        · exact hh
+      · exact absurd he (by simp)
   case strictLexRevLeader =>
       simp only [encodePatternAt] at he
       by_cases hg : ∀ i : Fin S.nInt, S.values i = [0, 1, 2]
@@ -2969,6 +3099,15 @@ theorem encodePatternAt_keys_block (base : ℕ) (c : IntConstraint S.nInt)
         · rw [List.mem_singleton] at he; subst he; rfl
       · exact keys_block_of_nil rfl _ _
     · exact keys_block_of_nil rfl _ _
+  case product_rel_var vars op tvar =>
+    -- scopes of other lengths fall back to `encodePattern` (no rows); the binary case is aux-free
+    rcases vars with _ | ⟨i, _ | ⟨j, _ | ⟨k, ks⟩⟩⟩
+    all_goals simp only [encodePatternAt]
+    all_goals first
+      | (refine keys_block_of_nil ?_ _ _
+         rw [List.flatMap_eq_nil_iff.mpr (fun e he => encodePattern_setsAux _ a e he),
+           List.map_nil])
+      | (split <;> try split) <;> exact keys_block_of_nil rfl _ _
   case strictLexRevLeader =>
     simp only [encodePatternAt]
     by_cases hg : ∀ i : Fin S.nInt, S.values i = [0, 1, 2]

@@ -1,0 +1,13 @@
+pseudo-Boolean proof version 3.0
+f 12;
+rup >= 0 : ~ ;
+pol 9 s;
+rup 1 ~x1 >= 1 : ~ 14;
+pol 10 15 30 * + s;
+rup 1 ~x2 >= 1 : ~ 16;
+pol 11 17 36 * + s;
+rup 1 ~x3 >= 1 : ~ 18;
+pol 12 19 42 * + ~x4 6 * + ~x5 6 * + ~x6 6 * + x7 + x8 + x9 + x10 + x11 +;
+output NONE ;
+conclusion UNSAT : 20;
+end pseudo-Boolean proof;
