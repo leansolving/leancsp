@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `product_rel_var` with a scope of two variables and `=`, `≤`, `<`, `≥`, `>` is now encoded
-  in the PB backend, with no auxiliary variables. `≠` and longer scopes still emit nothing.
-- Three UNSAT theorems over `product_rel_var` with committed certificates
+  in the PB backend, with no auxiliary variables. Longer scopes still emit nothing.
+- `≠` for `product_rel_var` with a scope of two variables, as one clause per value pair.
+- Four UNSAT theorems over `product_rel_var` with committed certificates
   (`Problems/Product.lean`).
 
 ## [0.3.0] - 2026-12-09

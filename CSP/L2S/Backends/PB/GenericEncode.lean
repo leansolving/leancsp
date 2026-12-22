@@ -1668,13 +1668,13 @@ def encCount (js : List (Fin S.nInt)) (value : Int) (n : ℕ) : EncConstr S wher
     · exact hboth.1
     · exact hboth.2
 
-/-! ### `product_rel_var`: value-gated rows (aux-free)
+/-! ### `product_rel_var`: value-gated rows and pair clauses (aux-free)
 
 For `x · y op z` and each value `d` of `x`, the row `[x = d] → d·y op z` is one linear
-constraint relaxed by a Big-M term (two rows for `=`). Gating on the variable with the smaller
-domain gives fewer rows. Soundness means every CSP solution satisfies the rows, which is what
-`csp_unsat_file` needs. Each row has the form `Σ ≤ b + M·(1 − [x = d])`, with `M = bigM` and
-`[x = d]` from `adContrib`. -/
+constraint relaxed by a Big-M term (two rows for `=`); `≠` is one clause per value pair
+instead. Gating on the variable with the smaller domain gives fewer rows. Soundness means every
+CSP solution satisfies the encoding, which is what `csp_unsat_file` needs. Each row has the
+form `Σ ≤ b + M·(1 − [x = d])`, with `M = bigM` and `[x = d]` from `adContrib`. -/
 
 /-- `Σ aᵢ·xᵢ ≤ b` relaxed by `M·(1 − [x = d])`, with `M = bigM terms b`. -/
 def encodeProductGate (x : Fin S.nInt) (d : Int) (terms : List (Int × Fin S.nInt)) (b : Int) :
@@ -1706,6 +1706,23 @@ theorem encodeProductGate_sound (v : Valuation S) (hv : v.orderConsistent)
     omega
   · omega
 
+/-- The clause `x ≠ d ∨ y ≠ e ∨ z ≠ c` as `[x = d] + [y = e] + [z = c] ≤ 2`. -/
+def encodeProductNe (x : Fin S.nInt) (d : Int) (y : Fin S.nInt) (e : Int)
+    (z : Fin S.nInt) (c : Int) : SignedPBConstr (PBVar S) where
+  terms := (adContrib x d).1 ++ (adContrib y e).1 ++ (adContrib z c).1
+  rhs := -2 - ((adContrib x d).2 + (adContrib y e).2 + (adContrib z c).2)
+
+/-- **Soundness.**  If `x ≠ d ∨ y ≠ e ∨ z ≠ c`, at most two of the three indicators are set. -/
+theorem encodeProductNe_sound (v : Valuation S) (hv : v.orderConsistent)
+    (x : Fin S.nInt) (d : Int) (y : Fin S.nInt) (e : Int) (z : Fin S.nInt) (c : Int)
+    (h : v.intValue x ≠ d ∨ v.intValue y ≠ e ∨ v.intValue z ≠ c) :
+    (encodeProductNe x d y e z c).sat v := by
+  have hA := adContrib_eval v hv x d
+  have hB := adContrib_eval v hv y e
+  have hC := adContrib_eval v hv z c
+  simp only [SignedPBConstr.sat, encodeProductNe, signedEval_append]
+  split_ifs at hA hB hC <;> omega
+
 /-- The linear rows of `[x = d] → d·y op z`, each a `(terms, bound)` pair for `Σ ≤ bound`. -/
 def productRows (op : RelOp) (d : Int) (y z : Fin S.nInt) :
     List (List (Int × Fin S.nInt) × Int) :=
@@ -1715,12 +1732,13 @@ def productRows (op : RelOp) (d : Int) (y z : Fin S.nInt) :
   | .GE => [([(-d, y), (1, z)], 0)]
   | .GT => [([(-d, y), (1, z)], -1)]
   | .EQ => [([(d, y), (-1, z)], 0), ([(-d, y), (1, z)], 0)]
-  | .NE => []  -- `≠` is not encoded
+  | .NE => []  -- handled by `encodeProductNe`
 
 /-- `x · y op z` as a soundness-carrying entry (aux-free). -/
 def encProduct (x y z : Fin S.nInt) (op : RelOp) : EncConstr S where
   constrs := match op with
-    | .NE => []  -- `≠` is not encoded yet
+    | .NE => (S.values x).flatMap (fun d => (S.values y).filterMap (fun e =>
+        if d * e ∈ S.values z then normalize (encodeProductNe x d y e z (d * e)) else none))
     | _ => (S.values x).flatMap (fun d =>
         (productRows op d y z).filterMap (fun r => normalize (encodeProductGate x d r.1 r.2)))
   pre := fun a => relHolds op (a x * a y) (a z)
@@ -1728,7 +1746,18 @@ def encProduct (x y z : Fin S.nInt) (op : RelOp) : EncConstr S where
   sound := by
     intro a bA auxA hdom hpre _ c hc
     cases op
-    case NE => exact absurd hc (by simp)
+    case NE =>
+      simp only [List.mem_flatMap, List.mem_filterMap] at hc
+      obtain ⟨d, _, e, _, hc⟩ := hc
+      split at hc
+      · rw [← normalize_sat_iff _ _ hc]
+        refine encodeProductNe_sound _ (extend_orderConsistent a bA auxA) x d y e z _ ?_
+        simp only [extend_intValue a bA auxA hdom]
+        simp only [relHolds] at hpre
+        by_contra hn
+        simp only [not_or, not_not] at hn
+        exact hpre (by rw [hn.1, hn.2.1, hn.2.2])
+      · exact absurd hc (by simp)
     all_goals
       rw [List.mem_flatMap] at hc
       obtain ⟨d, _, hc⟩ := hc
@@ -2019,7 +2048,7 @@ def encodePatternAt (S : CSPSig) (base : ℕ) : IntConstraint S.nInt → List (E
         if hb : base < S.nAux then [encStrictLexRev S base hb hg] else []
       else []
   -- `product_rel_var` with a scope of two variables: value-gated rows over the one with the
-  -- smaller domain (aux-free); `.NE` and other arities give `[]`.
+  -- smaller domain (aux-free; `.NE` as pair clauses); other arities give `[]`.
   | .product_rel_var [i, j] op tvar =>
       if h : i < S.nInt ∧ j < S.nInt ∧ tvar < S.nInt then
         if (S.values ⟨j, h.2.1⟩).length < (S.values ⟨i, h.1⟩).length then
