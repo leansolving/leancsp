@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `product_rel_var` with a scope of two variables and `=`, `≤`, `<`, `≥`, `>` is now encoded
+  in the PB backend, with no auxiliary variables. `≠` and longer scopes still emit nothing.
+- Three UNSAT theorems over `product_rel_var` with committed certificates
+  (`Problems/Product.lean`).
+
 ## [0.3.0] - 2026-12-09
 
 This release moves LeanCSP to Lean 4.36 and replaces PBLean with its successor, pb-catcher.

@@ -186,6 +186,7 @@ added.
 | `MutilatedChessboard*.lean` | A 4×4 or 6×6 board minus two same-colour corners has no domino tiling |
 | `NQueens.lean`, `BlockedQueens.lean` | 2- and 3-Queens, and 4-Queens with a blocked column, have no solution |
 | `PeaceableArmies.lean` | No 3+3 peaceable queens fit on a 4×4 board |
+| `Product.lean` | Small products such as `x·y = 7` with `x, y ∈ [2, 6]` have no solution |
 | `Circuit.lean`, `CircuitEquiv.lean`, `FullAdder.lean`, `RippleCarry.lean` | Gate-level circuits meet their specifications |
 
 `CSP/L2S/EndToEnd/` combines these with a verified symmetry break to state results about the
